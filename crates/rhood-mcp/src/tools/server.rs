@@ -9,7 +9,7 @@ use rmcp::model::{
 };
 use rmcp::{
     ErrorData as McpError, RoleServer, ServerHandler,
-    model::{ListToolsResult, ServerInfo},
+    model::{ListToolsResult, ServerConfig},
     service::RequestContext,
 };
 
@@ -161,16 +161,18 @@ fn rate_limit_principal_for_parts(
 }
 
 impl ServerHandler for RhoodTools {
-    fn get_info(&self) -> ServerInfo {
-        let mut info = ServerInfo::default();
+    fn get_info(&self) -> ServerConfig {
+        let mut info = ServerConfig::default();
         // Pinned deliberately rather than using `ProtocolVersion::LATEST`, which
-        // still resolves to 2025-11-25 in rmcp 3.1 and will move in a later
-        // release. Naming the version keeps a future SDK bump from silently
+        // resolves to 2026-07-28 in rmcp 3.12 and moves whenever the SDK adopts
+        // a newer revision. Naming the version keeps a future SDK bump from silently
         // changing what this server advertises; `advertises_current_protocol_version`
         // turns any such change into a reviewed diff.
         //
-        // This is the sole revision the server supports; `initialize` rejects
-        // every other requested version rather than negotiating down.
+        // This is the sole revision the server supports. 2026-07-28 has no
+        // `initialize` handshake (SEP-2567), so every `initialize` request is
+        // rejected; clients probe with `server/discover` and send per-request
+        // `_meta` instead.
         info.protocol_version = ProtocolVersion::V_2026_07_28;
         // No `enable_logging()`: SEP-2577 deprecated MCP logging, and rmcp 3.1
         // marks the whole surface `#[deprecated]`. Server-side diagnostics go to
@@ -201,8 +203,9 @@ impl ServerHandler for RhoodTools {
             ));
         }
 
-        // This is `ServerHandler`'s default initialize behavior after the
-        // strict version check above. The trait has no super-call syntax.
+        // rmcp 3.12 re-negotiates this result against
+        // `supported_protocol_versions` and rejects 2026-07-28, which has no
+        // handshake, so this success path never reaches a client today.
         context.peer.set_peer_info(request.clone());
         let mut info = self.get_info();
         info.protocol_version = request.protocol_version;

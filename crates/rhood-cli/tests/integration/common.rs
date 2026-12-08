@@ -57,7 +57,7 @@ pub struct OptionFixture {
 }
 
 fn utc_today() -> Date {
-    Timestamp::now().to_zoned(TimeZone::UTC).date()
+    Timestamp::now().to_zoned_datetime(TimeZone::UTC).date()
 }
 
 /// Returns today's UTC date, which is accepted by both market-hours and

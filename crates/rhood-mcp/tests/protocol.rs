@@ -36,7 +36,7 @@ struct StdioMcp {
 }
 
 fn utc_today() -> Date {
-    Timestamp::now().to_zoned(TimeZone::UTC).date()
+    Timestamp::now().to_zoned_datetime(TimeZone::UTC).date()
 }
 
 impl StdioMcp {
@@ -75,12 +75,17 @@ impl StdioMcp {
             .next_id
             .checked_add(1)
             .expect("MCP request id remains representable");
-        let request = json!({
+        let mut request = json!({
             "jsonrpc": "2.0",
             "id": id,
             "method": method,
             "params": params,
         });
+        // 2026-07-28 replaced the `initialize` handshake with per-request
+        // lifecycle metadata (SEP-2567); only the legacy handshake omits it.
+        if method != "initialize" {
+            request["params"]["_meta"] = modern_meta();
+        }
         serde_json::to_writer(&mut self.input, &request).expect("serialize MCP request");
         self.input.write_all(b"\n").expect("terminate MCP request");
         self.input.flush().expect("flush MCP request");
@@ -96,17 +101,8 @@ impl StdioMcp {
         }
     }
 
-    fn notify_initialized(&mut self) {
-        let notification = json!({
-            "jsonrpc": "2.0",
-            "method": "notifications/initialized",
-        });
-        serde_json::to_writer(&mut self.input, &notification)
-            .expect("serialize initialized notification");
-        self.input
-            .write_all(b"\n")
-            .expect("terminate initialized notification");
-        self.input.flush().expect("flush initialized notification");
+    fn discover(&mut self) -> Value {
+        self.request("server/discover", json!({}))
     }
 
     fn initialize(&mut self, version: &str) -> Value {
@@ -198,10 +194,15 @@ fn tool_names(tools: &[Value]) -> BTreeSet<String> {
 #[test]
 fn stdio_binary_negotiates_modern_protocol_and_pages_read_only_tools() {
     let mut client = StdioMcp::spawn(false);
-    let initialized = client.initialize(MODERN_PROTOCOL);
-    assert_eq!(initialized["result"]["protocolVersion"], MODERN_PROTOCOL);
-    assert_eq!(initialized["result"]["serverInfo"]["name"], "rhood-mcp");
-    client.notify_initialized();
+    let discovered = client.discover();
+    assert_eq!(
+        discovered["result"]["supportedVersions"],
+        json!([MODERN_PROTOCOL])
+    );
+    assert_eq!(
+        discovered["result"]["_meta"]["io.modelcontextprotocol/serverInfo"]["name"],
+        "rhood-mcp"
+    );
 
     let tools = client.all_tools();
     assert_eq!(tools.len(), 50);
@@ -287,9 +288,11 @@ fn call_live(
 #[ignore = "requires live Robinhood credentials and production API access"]
 fn stdio_calls_every_live_read_only_tool() {
     let mut client = StdioMcp::spawn(true);
-    let initialized = client.initialize(MODERN_PROTOCOL);
-    assert_eq!(initialized["result"]["protocolVersion"], MODERN_PROTOCOL);
-    client.notify_initialized();
+    let discovered = client.discover();
+    assert_eq!(
+        discovered["result"]["supportedVersions"],
+        json!([MODERN_PROTOCOL])
+    );
     let advertised = tool_names(&client.all_tools());
     assert_eq!(advertised.len(), 50);
     let mut called = BTreeSet::new();
@@ -554,31 +557,29 @@ async fn http_request(
 async fn http_transport_initializes_and_calls_each_read_domain() {
     let server = HttpServer::spawn();
     let client = reqwest::Client::new();
-    let initialize_params = json!({
-        "protocolVersion": MODERN_PROTOCOL,
-        "capabilities": {},
-        "clientInfo": { "name": "rhood-http-integration-test", "version": "1" },
-    });
-    let mut initialized = None;
+    let mut discovered = None;
     for _ in 0..60 {
         match http_request(
             &client,
             &server.base_url,
-            "initialize",
+            "server/discover",
             None,
-            initialize_params.clone(),
+            json!({}),
         )
         .await
         {
             Ok(response) => {
-                initialized = Some(response);
+                discovered = Some(response);
                 break;
             }
             Err(_) => tokio::time::sleep(Duration::from_millis(500)).await,
         }
     }
-    let initialized = initialized.expect("HTTP MCP server becomes ready");
-    assert_eq!(initialized["result"]["protocolVersion"], MODERN_PROTOCOL);
+    let discovered = discovered.expect("HTTP MCP server becomes ready");
+    assert_eq!(
+        discovered["result"]["supportedVersions"],
+        json!([MODERN_PROTOCOL])
+    );
 
     let listed = http_request(&client, &server.base_url, "tools/list", None, json!({}))
         .await

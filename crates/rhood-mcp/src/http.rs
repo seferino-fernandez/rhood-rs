@@ -395,6 +395,15 @@ mod wire_tests {
         })
     }
 
+    fn modern_discover() -> Value {
+        json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "server/discover",
+            "params": { "_meta": modern_meta() }
+        })
+    }
+
     fn modern_tools_list() -> Value {
         modern_tools_list_with_cursor(None)
     }
@@ -679,28 +688,28 @@ mod wire_tests {
     #[tokio::test]
     async fn token_mode_traverses_the_assembled_auth_and_mcp_route() {
         let router = assembled_runtime(&config_for("token", false)).router();
-        let (unauthorized, _, _) = post(&router, initialize(V_MODERN), None, None).await;
+        let (unauthorized, _, _) = post(&router, modern_discover(), None, Some(V_MODERN)).await;
         assert_eq!(unauthorized, axum::http::StatusCode::UNAUTHORIZED);
 
         let (status, _, payloads) = post_with_headers(
             &router,
-            initialize(V_MODERN),
+            modern_discover(),
             None,
-            None,
+            Some(V_MODERN),
             "localhost",
             Some("test-token"),
         )
         .await;
-        assert!(status.is_success(), "initialize failed: {payloads:?}");
-        assert_eq!(result_of(&payloads)["protocolVersion"], V_MODERN);
+        assert!(status.is_success(), "server/discover failed: {payloads:?}");
+        assert_eq!(result_of(&payloads)["supportedVersions"], json!([V_MODERN]));
     }
 
     #[tokio::test]
     async fn none_mode_traverses_the_assembled_mcp_route_without_authentication() {
         let router = none_runtime(false).router();
-        let (status, _, payloads) = post(&router, initialize(V_MODERN), None, None).await;
-        assert!(status.is_success(), "initialize failed: {payloads:?}");
-        assert_eq!(result_of(&payloads)["protocolVersion"], V_MODERN);
+        let (status, _, payloads) = post(&router, modern_discover(), None, Some(V_MODERN)).await;
+        assert!(status.is_success(), "server/discover failed: {payloads:?}");
+        assert_eq!(result_of(&payloads)["supportedVersions"], json!([V_MODERN]));
     }
 
     #[tokio::test]
@@ -764,18 +773,25 @@ mod wire_tests {
         assert!(status.is_success(), "initialize failed: {payloads:?}");
     }
 
-    /// Per SEP-2567 the 2026-07-28 protocol removed sessions, so a modern client
-    /// is served statelessly.
+    /// Per SEP-2567 the 2026-07-28 protocol removed sessions and the `initialize`
+    /// handshake, so a modern client discovers the server's versions with
+    /// `server/discover` and is served statelessly.
     #[tokio::test]
     async fn modern_client_negotiates_2026_07_28_without_a_session() {
         let router = none_runtime(false).router();
-        let (status, headers, payloads) = post(&router, initialize(V_MODERN), None, None).await;
+        let (status, headers, payloads) =
+            post(&router, modern_discover(), None, Some(V_MODERN)).await;
 
         assert!(
             status.is_success(),
-            "initialize failed: {status} {payloads:?}"
+            "server/discover failed: {status} {payloads:?}"
         );
-        assert_eq!(result_of(&payloads)["protocolVersion"], V_MODERN);
+        let result = result_of(&payloads);
+        assert_eq!(result["supportedVersions"], json!([V_MODERN]));
+        assert_eq!(
+            result["_meta"]["io.modelcontextprotocol/serverInfo"],
+            expected_server_info()
+        );
         assert!(
             headers.get("mcp-session-id").is_none(),
             "2026-07-28 requests must be stateless, got {headers:?}"
@@ -828,10 +844,12 @@ mod wire_tests {
         )
         .await;
 
+        // rmcp keeps handler-generated invalid params in-band (HTTP 200); only
+        // malformed request `_meta` maps to 400.
         assert_eq!(
             status,
-            axum::http::StatusCode::BAD_REQUEST,
-            "invalid params must reject the HTTP request: {payloads:?}"
+            axum::http::StatusCode::OK,
+            "invalid params must be a JSON-RPC error in the response body: {payloads:?}"
         );
         let error = error_of(&payloads);
         assert_eq!(error["code"], -32602);
@@ -1277,11 +1295,11 @@ mod wire_tests {
         );
     }
 
-    /// `ProtocolVersion::LATEST` still resolves to 2025-11-25 in rmcp 3.0, which
-    /// is why `get_info` names 2026-07-28 explicitly. If this ever fails, the SDK
-    /// moved its default and the hardcoded constant should be revisited.
+    /// `ProtocolVersion::LATEST` resolves to 2026-07-28 in rmcp 3.12, matching the
+    /// version `get_info` names explicitly. If this ever fails, the SDK moved its
+    /// default and the hardcoded constant should be revisited.
     #[test]
-    fn sdk_latest_still_lags_the_version_we_advertise() {
-        assert_eq!(ProtocolVersion::LATEST, ProtocolVersion::V_2025_11_25);
+    fn sdk_latest_matches_the_version_we_advertise() {
+        assert_eq!(ProtocolVersion::LATEST, ProtocolVersion::V_2026_07_28);
     }
 }

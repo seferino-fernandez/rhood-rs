@@ -11,7 +11,7 @@ test, and submit changes.
 - [`rhood-cli`](crates/rhood-cli) - terminal CLI built on `rhood-core`
 - [`rhood-mcp`](crates/rhood-mcp) - Model Context Protocol server exposing the API to LLM clients
 
-The minimum supported Rust version is **1.96** (edition 2024). Install Rust via
+The minimum supported Rust version is **1.100** (edition 2024). Install Rust via
 [rustup](https://rustup.rs/).
 
 ## Local checks

@@ -272,7 +272,7 @@ fn parse_http_date(value: &str) -> Option<Timestamp> {
 fn parse_utc_datetime(value: &str, format: &str) -> Option<Timestamp> {
     DateTime::strptime(format, value)
         .ok()?
-        .to_zoned(TimeZone::UTC)
+        .to_zoned_datetime(TimeZone::UTC)
         .ok()
         .map(|zoned| zoned.timestamp())
 }
