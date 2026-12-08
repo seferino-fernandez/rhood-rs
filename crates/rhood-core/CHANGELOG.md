@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2](https://github.com/seferino-fernandez/rhood-rs/compare/rhood-core-v0.3.1...rhood-core-v0.3.2) - 2026-12-08
+
+### Other
+
+- remove homepage cargo metadata
+- clear stale lint expectations and a redundant doc link
+- *(deps)* update all dependencies to latest
+
 ## [0.3.1](https://github.com/seferino-fernandez/rhood-rs/compare/rhood-core-v0.3.0...rhood-core-v0.3.1) - 2026-08-26
 
 ### Other
