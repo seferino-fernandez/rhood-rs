@@ -1,7 +1,7 @@
 //! Error types for the `rhood-core` crate.
 //!
-//! All fallible operations return [`RhoodError`] through the crate-level
-//! [`Result`](crate::Result) type alias.
+//! All fallible operations return [`RhoodError`] through the
+//! [`crate::Result`] type alias.
 
 use thiserror::Error;
 

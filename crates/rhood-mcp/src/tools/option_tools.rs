@@ -472,10 +472,6 @@ impl RhoodTools {
 }
 
 #[cfg(test)]
-#[expect(
-    clippy::float_cmp,
-    reason = "these deserialization tests verify exact parsing of decimal literals"
-)]
 mod tests {
     use super::{
         OptionQuoteParams, OptionQuoteView, RhoodTools, aggregate_option_positions_cursor_scope,

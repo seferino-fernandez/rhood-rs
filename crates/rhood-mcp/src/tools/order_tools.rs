@@ -357,8 +357,7 @@ impl RhoodTools {
 #[cfg(test)]
 #[expect(
     clippy::assertions_on_result_states,
-    clippy::float_cmp,
-    reason = "these adapter tests assert rejected Result states without unwrapping, and compare exactly parsed decimal parameter values"
+    reason = "these adapter tests assert rejected Result states without unwrapping"
 )]
 mod tests {
     use rhood_core::RhoodError;
