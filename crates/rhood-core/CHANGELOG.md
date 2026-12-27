@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.3](https://github.com/seferino-fernandez/rhood-rs/compare/rhood-core-v0.3.2...rhood-core-v0.3.3) - 2026-12-27
+
+### Other
+
+- clear the lints Rust 1.101 adds
+
 ## [0.3.2](https://github.com/seferino-fernandez/rhood-rs/compare/rhood-core-v0.3.1...rhood-core-v0.3.2) - 2026-12-08
 
 ### Other
