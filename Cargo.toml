@@ -11,22 +11,22 @@ version = "0.3.2"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/seferino-fernandez/rhood-rs"
-rust-version = "1.100"
+rust-version = "1.101"
 
 [workspace.dependencies]
 rhood-core = { version = "0.3.2", path = "crates/rhood-core" }
-tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
-serde = { version = "1.0.229", features = ["derive"] }
+tokio = { version = "1.55.1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 reqwest = { version = "0.13.5", features = ["json", "cookies", "query", "form", "gzip", "deflate", "brotli"] }
-thiserror = "2.0.21"
+thiserror = "2.0.24"
 secrecy = { version = "0.10.3", features = ["serde"] }
 totp-rs = { version = "6.0.0", default-features = false, features = ["std", "zeroize"] }
 dirs = "7.0.0"
-jiff = { version = "1.1.0", default-features = false, features = ["std"] }
-uuid = { version = "1.29.3", features = ["v4", "serde"] }
-tracing = "0.1.44"
-tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+jiff = { version = "1.1.1", default-features = false, features = ["std"] }
+uuid = { version = "1.30.0", features = ["v4", "serde"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 anyhow = "1.0.105"
 toml = "1.2.3"
 schemars = { version = "1.2.3", features = ["rust_decimal1", "uuid1"] }
